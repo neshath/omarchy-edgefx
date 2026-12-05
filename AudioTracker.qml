@@ -20,17 +20,23 @@ Item {
 
   function clamp01(v) { return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0 }
 
-  onActiveChanged: {
+  // proc.running is only ever assigned here, never bound: a restart assigning it
+  // would silently replace a binding and leave the meter running after Off.
+  function syncProcess() {
+    restartTimer.stop()
     restarts = 0
-    if (!active) restartTimer.stop()
+    proc.running = active
   }
+
+  onActiveChanged: syncProcess()
+  Component.onCompleted: syncProcess()
 
   Process {
     id: proc
-    running: root.active
     command: ["python3", root.scriptPath]
     stdout: SplitParser {
       onRead: function(line) {
+        if (!root.active) return
         var p = String(line).trim().split(" ")
         if (p.length < 4) return
         root.level = root.clamp01(Number(p[0]))
@@ -39,6 +45,7 @@ Item {
         root.treble = root.clamp01(Number(p[3]))
       }
     }
+    // An exit seen after Off -> On was the old meter stopping; the retry starts a new one.
     onExited: if (root.active && root.restarts < 5) restartTimer.restart()
   }
 

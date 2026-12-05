@@ -31,10 +31,9 @@ Item {
   property string customHarmony: "harmonized" // "solid" | "harmonized"
 
   readonly property int modeIndex: Math.max(0, modes.indexOf(mode))
-  property var recentWrites: []      // our own recent snapshots; their late watcher events must not revert newer state
 
   function applyJson(text) {
-    if (recentWrites.indexOf(text) >= 0 || saveTimer.running) return
+    if (saveTimer.running) return    // an unsaved local change wins; onSaved re-syncs afterwards
     var j
     try { j = JSON.parse(text) } catch (e) { return }
     if (typeof j !== "object" || j === null) return
@@ -91,11 +90,7 @@ Item {
   Timer {
     id: saveTimer
     interval: 150
-    onTriggered: {
-      var snap = root.snapshot()
-      root.recentWrites = root.recentWrites.concat([snap]).slice(-8)
-      file.setText(snap)
-    }
+    onTriggered: file.setText(root.snapshot())
   }
 
   FileView {
@@ -105,6 +100,9 @@ Item {
     printErrors: false
     atomicWrites: true
     onFileChanged: reload()
+    // The file on disk is the single source of truth. Never skip content just because
+    // this store once wrote it; re-reading after our own write undoes any stale read.
+    onSaved: reload()
     onLoaded: root.applyJson(text())
     onLoadFailed: function(error) { if (error === FileViewError.FileNotFound) root.save() }
   }
