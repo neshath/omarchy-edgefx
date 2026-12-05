@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.neshath.edgefx",
   "name": "EdgeFx",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "neshath",
   "description": "GPU-accelerated, theme-aware animated edge lighting for your screen edges and window borders.",
   "keepLoaded": true,

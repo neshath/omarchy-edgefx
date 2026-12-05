@@ -1,0 +1,35 @@
+name: shaders
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    # Pinned toolchain: image by digest, packages from a dated Arch Linux Archive snapshot.
+    container: archlinux:base-20261101.0.620205@sha256:b1c2fe6e717bfd5673af8fc217e1e1c3ce0dcbb1d53c3414c8425e7ce79fc6d9
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Install pinned Qt Shader Tools
+        run: |
+          echo 'Server=https://archive.archlinux.org/repos/2026/11/01/$repo/os/$arch' > /etc/pacman.d/mirrorlist
+          pacman -Syyuu --noconfirm --needed git diffutils qt6-shadertools
+          pacman -Q qt6-shadertools qt6-base zlib
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rebuild from source and compare
+        run: bash scripts/verify-shaders.sh
+      - name: Attest the verified bundles
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: shaders/*.qsb

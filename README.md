@@ -85,7 +85,25 @@ Omarchy 4.5 with Hyprland. Music Sync additionally uses PipeWire (`parec` or `pw
 
 ## Development
 
-Shaders live in `shaders/*.frag` with precompiled `shaders/*.frag.qsb` committed alongside. After editing a `.frag`, regenerate with `scripts/compile-shaders.sh` (requires the Qt 6 `qsb` tool, only for contributors). All shader code is original work.
+Shaders live in `shaders/*.frag` with precompiled `shaders/*.frag.qsb` committed alongside. All shader code is original work. After editing a `.frag`, regenerate with `scripts/compile-shaders.sh` and update the hashes with `sha256sum shaders/*.frag shaders/*.frag.qsb > shaders/SHA256SUMS`.
+
+## Shader provenance
+
+The committed bundles are built with exactly **Qt Shader Tools 6.12.0**:
+
+```bash
+qsb --qt6 -o shaders/<name>.frag.qsb shaders/<name>.frag
+```
+
+The [`shaders` workflow](.github/workflows/shaders.yml) rebuilds them in an Arch Linux container pinned by image digest, with packages from the 2026-11-01 Arch Linux Archive snapshot. It fails unless the result is byte-identical to the committed files, then publishes a signed build attestation for each bundle.
+
+To verify yourself, with qsb 6.12.0 installed:
+
+```bash
+scripts/verify-shaders.sh
+gh attestation verify shaders/edgefx.frag.qsb --repo neshath/omarchy-edgefx
+gh attestation verify shaders/colorwheel.frag.qsb --repo neshath/omarchy-edgefx
+```
 
 ## License
 
